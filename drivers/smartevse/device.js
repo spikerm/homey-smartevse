@@ -1019,6 +1019,21 @@ _phaseModeToC2(mode) {
     this._lastData = data;
     const newChargingState = this._stateToChargingState(data);
 
+    // SmartEVSE reports signed mains phase currents in deci-amperes.
+    // An enabled Energy Dongle remains the sole source of these capabilities,
+    // even when it is disconnected or waiting for its first reading.
+    if (!this.getSetting('energyDongleEnabled')) {
+      const currents = data?.phase_currents;
+      await Promise.all(['L1', 'L2', 'L3'].map(async phase => {
+        const currentA = this._normalizeCurrentA(currents?.[phase], 10);
+        if (currentA === null) return;
+
+        const capability = `mains_current_${phase.toLowerCase()}`;
+        await this.setCapabilityValue(capability, currentA)
+          .catch(err => this.error(`${capability} bijwerken mislukt:`, err));
+      }));
+    }
+
     // Plug status
     const plugged = Boolean(data?.car_connected);
     await this.setCapabilityValue(

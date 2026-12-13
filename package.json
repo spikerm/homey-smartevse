@@ -6,6 +6,7 @@
   "license": "MIT",
   "private": true,
   "scripts": {
+    "test": "node --test",
     "build": "homey app build",
     "validate": "homey app validate",
     "run": "homey app run",
